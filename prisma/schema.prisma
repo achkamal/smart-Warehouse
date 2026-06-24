@@ -1,0 +1,148 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Employee {
+  id        String   @id
+  name      String
+  email     String   @unique
+  phone     String
+  role      String   // "Admin" | "Pegawai"
+  status    String   // "Aktif" | "Nonaktif"
+  password  String   @default("123456") // Simple password for demo
+  rfidUid   String?  @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InventoryItem {
+  id          String   @id
+  name        String
+  sku         String   @unique
+  category    String
+  quantity    Int
+  unitWeight  Float    // in Kg
+  totalWeight Float    // quantity * unitWeight
+  location    String
+  status      String   // "In Stock" | "Low Stock" | "Empty"
+  minStock    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Transaction {
+  id                 String   @id
+  type               String   // "Masuk" | "Keluar"
+  itemSku            String
+  itemName           String
+  quantity           Int
+  weight             Float    // in Kg
+  operatorName       String
+  verificationStatus String   @default("pending") // "pending" | "verified" | "unverified" | "skipped"
+  weightBefore       Float?   // Berat load cell sebelum transaksi
+  weightAfter        Float?   // Berat load cell sesudah transaksi
+  weightExpected     Float?   // Berat yang diharapkan setelah transaksi
+  timestamp          DateTime @default(now())
+
+  @@index([timestamp])
+  @@index([itemSku])
+}
+
+model SensorData {
+  id         String   @id @default(cuid())
+  suhu       Float
+  kelembapan Int
+  asap       Boolean
+  beratTotal Float
+  timestamp  DateTime @default(now())
+
+  @@index([timestamp])
+}
+
+model WeightLog {
+  id             String   @id @default(cuid())
+  actualWeight   Float    // Berat aktual dari load cell (Kg)
+  expectedWeight Float    // Berat expected dari database (Σ qty × unitWeight)
+  deviation      Float    // Selisih (actual - expected)
+  deviationPct   Float    // Selisih dalam persen
+  status         String   // "normal" | "warning" | "anomaly" | "critical"
+  timestamp      DateTime @default(now())
+
+  @@index([timestamp])
+  @@index([status])
+}
+
+model WeightAnomaly {
+  id             String   @id @default(cuid())
+  actualWeight   Float
+  expectedWeight Float
+  deviation      Float
+  deviationPct   Float
+  severity       String   // "warning" | "anomaly" | "critical" | "surplus"
+  message        String
+  resolved       Boolean  @default(false)
+  resolvedBy     String?
+  resolvedAt     DateTime?
+  timestamp      DateTime @default(now())
+
+  @@index([timestamp])
+  @@index([resolved])
+}
+
+model NotificationAlert {
+  id        String   @id
+  title     String
+  message   String
+  type      String   // "info" | "warning" | "danger" | "success"
+  timestamp DateTime @default(now())
+  read      Boolean  @default(false)
+
+  @@index([timestamp])
+}
+
+model DeviceStatus {
+  id         String   @id @default(cuid())
+  deviceId   String   @unique
+  deviceName String
+  type       String   // "sensor_suhu" | "sensor_kelembapan" | "sensor_asap" | "sensor_berat"
+  isOnline   Boolean  @default(false)
+  lastSeen   DateTime @default(now())
+  battery    Int?     // persentase baterai (opsional)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model MqttLog {
+  id        String   @id @default(cuid())
+  direction String   // "inbound" | "outbound"
+  topic     String
+  payload   String
+  timestamp DateTime @default(now())
+
+  @@index([timestamp])
+  @@index([topic])
+}
+
+model Attendance {
+  id           String   @id @default(cuid())
+  employeeId   String?
+  employeeName String
+  uid          String
+  type         String   // "Masuk" | "Keluar"
+  timestamp    DateTime @default(now())
+
+  @@index([timestamp])
+  @@index([uid])
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
